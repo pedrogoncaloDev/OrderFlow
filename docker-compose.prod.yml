@@ -1,5 +1,6 @@
 services:
   api:
+    image: 711427856249.dkr.ecr.us-east-1.amazonaws.com/orderflow-api:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: src/OrderFlow.Api/Dockerfile
@@ -9,6 +10,7 @@ services:
     restart: unless-stopped
 
   web:
+    image: 711427856249.dkr.ecr.us-east-1.amazonaws.com/orderflow-web:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: src/OrderFlow.Web/Dockerfile
