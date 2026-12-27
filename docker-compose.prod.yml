@@ -1,20 +1,35 @@
 services:
   api:
-    build: 
+    build:
       context: .
       dockerfile: src/OrderFlow.Api/Dockerfile
-    environment: 
+    environment:
       ConnectionStrings__Default: ${ConnectionStrings__Default}
       Jwt__Key: ${Jwt__Key}
     restart: unless-stopped
+
   web:
     build:
       context: .
       dockerfile: src/OrderFlow.Web/Dockerfile
     environment:
       Api__BaseUrl: http://api:8080
-    ports:
-      - "80:8080"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
     depends_on:
       - api
     restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

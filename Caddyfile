@@ -1,0 +1,3 @@
+orderflow-erp.duckdns.org {
+    reverse_proxy web:8080
+}
