@@ -1,55 +1,60 @@
-# Deploy (Render + Neon)
+# Deploy na AWS
 
-A API e o front-end Blazor sobem no **Render** como serviços Docker; o banco é um Postgres no **Neon**.
-A **Vercel não serve** para o `OrderFlow.Web`: ele é Blazor Server interativo e precisa de um processo
-.NET sempre ligado, com conexão SignalR/WebSocket aberta por usuário, o que a Vercel não oferece.
-
-## Imagens
-Os Dockerfiles usam a **raiz do repositório** como contexto de build:
+A API e o front-end Blazor rodam em containers numa **EC2**; o banco é um PostgreSQL no **RDS**.
+A decisão está no [ADR 0007](adr/0007-deploy-na-aws.md).
 
 ```
-docker build -f src/OrderFlow.Api/Dockerfile -t orderflow-api .
-docker build -f src/OrderFlow.Web/Dockerfile -t orderflow-web .
+Navegador ──HTTPS──▶ Caddy ──▶ Web ──▶ API ──▶ RDS PostgreSQL
+                     └──────── EC2 (Docker Compose) ───────┘
 ```
 
-No Render: *Runtime* Docker, *Dockerfile Path* `./src/OrderFlow.Api/Dockerfile` (ou `Web`), *Docker Build Context Directory* `.`
-(raiz). Os containers escutam na porta da variável `PORT` (8080 se ela não existir).
+Só o Caddy publica portas (80 e 443). A API é alcançada apenas pela rede interna do Compose.
 
-## Blueprint (`render.yaml`)
-O `render.yaml` na raiz descreve os dois serviços (imagem, contexto de build, health check e variáveis).
-No Render: *New → Blueprint*, escolha o repositório e a branch. O Render pede só os valores marcados como
-`sync: false` (`ConnectionStrings__Default` e `Api__BaseUrl`) e gera o `Jwt__Key` sozinho. Com
-`autoDeployTrigger: commit`, cada push na branch ligada faz um novo deploy.
-Como a URL da API só existe depois do primeiro deploy, preencha `Api__BaseUrl` do Web em seguida
-(*Environment* do serviço) e faça redeploy do Web.
+## Arquivos
+| Arquivo | Função |
+|---|---|
+| `src/*/Dockerfile` | Imagens da API e do Web (contexto de build = raiz do repositório) |
+| `docker-compose.prod.yml` | Serviços `api`, `web` e `caddy` |
+| `Caddyfile` | Domínio e proxy para o Web; o certificado HTTPS é emitido e renovado pelo Caddy |
+| `.github/workflows/deploy.yml` | Pipeline de publicação |
 
-## Health check
-API e Web respondem `200` em `GET /health` (só confirma que o processo está de pé; não consulta o banco,
-para não acordar o Neon). No Render, *Health Check Path* = `/health`.
+## Publicação
+A cada push na `main`, o `deploy.yml`:
+1. roda o build e os testes (reaproveita o `ci.yml`);
+2. entra na AWS por OIDC, sem chave guardada no GitHub;
+3. monta as imagens e as envia ao ECR, com as tags do commit e `latest`;
+4. pelo SSM, manda a EC2 atualizar o repositório, baixar as imagens e recriar os containers.
+
+O repositório no GitHub precisa da variável (aba *Variables*) `EC2_INSTANCE_ID`.
 
 ## Variáveis de ambiente
+Ficam no `.env` da pasta do projeto na EC2 (`chmod 600`), nunca no git.
 
-| Serviço | Variável | Valor |
-|---|---|---|
-| API | `ConnectionStrings__Default` | Connection string do Neon no formato **Npgsql** (ver abaixo) |
-| API | `Jwt__Key` | Chave com no mínimo 32 caracteres (`openssl rand -base64 48`). Sem ela a API não sobe |
-| Web | `Api__BaseUrl` | URL pública da API no Render (ex.: `https://orderflow-api.onrender.com`) |
+| Variável | Valor |
+|---|---|
+| `ConnectionStrings__Default` | `Host=<endpoint-do-rds>;Database=<banco>;Username=<usuario>;Password=<senha>;SSL Mode=Require` |
+| `Jwt__Key` | Chave com no mínimo 32 caracteres (`openssl rand -base64 48`) |
 
-Segredos ficam só no painel do Render; nunca em `appsettings*.json` nem no git.
+A API aplica as migrations ao iniciar (`Database:AutoMigrate`).
 
-### Connection string do Neon
-O Neon entrega uma URL `postgresql://...`, que o Npgsql não aceita. Use:
+## Operação
+O acesso à máquina é pelo **Session Manager** (não há SSH). Na pasta do projeto:
 
+```bash
+sudo docker compose -f docker-compose.prod.yml ps
 ```
-Host=<host-do-neon>;Database=<banco>;Username=<usuario>;Password=<senha>;SSL Mode=Require
+
+```bash
+sudo docker compose -f docker-compose.prod.yml logs --tail 50
 ```
 
-Use o host **direto** (sem `-pooler`): a API aplica as migrations ao iniciar (`Database:AutoMigrate`)
-e isso não combina com o pooler (PgBouncer).
+`GET /health` na API e no Web só confirma que o processo está de pé; não consulta o banco.
+
+Para economizar, pare a instância EC2 e interrompa o RDS (que religa sozinho depois de 7 dias).
+Com eles parados, o deploy falha. O Elastic IP e os discos continuam sendo cobrados.
 
 ## Limitações conhecidas
-- A sessão do Web (token no navegador, criptografado) cai a cada deploy ou reinício: as chaves de
-  criptografia ficam no disco do container, que não persiste.
-- Planos gratuitos costumam suspender o serviço (Render) e o banco (Neon) por inatividade; o primeiro
-  acesso depois disso é lento.
+- A sessão do Web cai a cada deploy: as chaves de criptografia ficam no container, que é recriado.
+- Há um único servidor, e o site fica fora do ar por alguns instantes a cada deploy.
+- Os testes ainda são placeholders: o pipeline só garante que o código compila.
 - RabbitMQ e Worker ficam fora do deploy por enquanto (ainda não há publicação/consumo de eventos).

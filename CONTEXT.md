@@ -31,7 +31,7 @@ OrderFlow/
 ├── tests/
 │   ├── OrderFlow.UnitTests       xUnit — só placeholder (UnitTest1)
 │   └── OrderFlow.IntegrationTests xUnit — só placeholder; referencia a Api
-├── docs/adr/                     0001 a 0006
+├── docs/adr/                     0001 a 0007
 ├── docker-compose.yml            postgres:15 + rabbitmq:3-management
 ├── .env.example · .editorconfig · .gitattributes · .github/workflows/ci.yml
 ```
@@ -65,6 +65,7 @@ Observação: `Order.TotalAmount` é um campo armazenado — a regra de cálculo
 - Entidades de domínio, `AppDbContext`, configurações Fluent API e migration inicial.
 - Infra local via Docker (Postgres + RabbitMQ com healthchecks).
 - CI de build/test; `.editorconfig`/`.gitattributes`; ADR do monorepo.
+- Deploy na AWS: Dockerfiles, `docker-compose.prod.yml`, `Caddyfile` e `.github/workflows/deploy.yml` (ADR 0007, `docs/deploy.md`).
 - Startup da API com carregamento de `.env`, DbContext e auto-migrate.
 
 - Cadastro, login e `/api/auth/me` com JWT e hash de senha (tudo no `AuthController`, que usa o `AppDbContext`, o `IdentityPasswordHasher` e o `JwtTokenGenerator`; sem serviço, repositório ou interfaces). Ver ADR 0002, ADR 0003 e `docs/guia-autenticacao.md`.
@@ -75,7 +76,7 @@ Observação: `Order.TotalAmount` é um campo armazenado — a regra de cálculo
 **Ainda não existe**
 - Controllers/endpoints de pedidos; os controllers falam direto com o `AppDbContext`, como no auth.
 - Worker e `Contracts` (removidos por enquanto, ADR 0006); publicação/consumo de eventos; nenhum pacote de RabbitMQ referenciado.
-- Dockerfiles e serviços `api`/`worker`/`web` no compose (estão comentados).
+- Serviços `api`/`worker`/`web` no `docker-compose.yml` local (estão comentados).
 - Testes reais (apenas `UnitTest1` vazio) — a CI passa, mas sem cobertura.
 - Testes do auth: os unitários do `AuthService` foram removidos junto com o serviço (ADR 0003); falta cobrir `/api/auth/*` com testes de integração.
 - Seed de dados; paginação; tratamento global de erros (ProblemDetails).
@@ -89,7 +90,7 @@ Observação: `Order.TotalAmount` é um campo armazenado — a regra de cálculo
 1. **v0.1**: serviços só onde houver regra reaproveitada (ADR 0003); endpoints de produtos, clientes e pedidos; criação de pedido (valida estoque, copia `UnitPrice`, calcula `TotalAmount`, baixa estoque numa transação); registro/login com JWT; Swagger UI; ProblemDetails; testes unitários do domínio e de integração (Testcontainers + Postgres é uma boa opção).
 2. **v0.2**: definir eventos em `Contracts` (ex.: `OrderCreated`, `OrderConfirmed`), publicar a partir da API (considerar Outbox para consistência com o banco) e consumir no Worker (idempotência, retry, dead-letter).
 3. **v0.3**: Blazor consumindo a API (login, catálogo, carrinho/pedido, painel admin).
-4. Containerizar `api`, `worker` e `web` e ativar os blocos do compose (lembrar de `ConnectionStrings__Default` apontando para `postgres`).
+4. Ativar `api`, `worker` e `web` no compose local (lembrar de `ConnectionStrings__Default` apontando para `postgres`) e containerizar o Worker quando existir.
 
 ## 8. Histórico (git)
 Initial commit → estrutura inicial de pastas → remoção dos `Class1.cs` de exemplo → entidades de domínio e DbContext → configurações EF Core e migration inicial → merge do PR #1 (`feat/database-entities-and-dbcontext`). Branch ativa: `main`.
