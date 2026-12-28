@@ -16,4 +16,4 @@ Cadastro, login e `/me` ocupavam cerca de 20 arquivos: serviço, três interface
 - Muito menos arquivos e um único lugar para ler o fluxo de auth.
 - Testar o auth passa a exigir banco: falta cobrir `/api/auth/*` com testes de integração (Testcontainers + Postgres).
 - A Application fica só com `AuthClaimTypes` e `PasswordPolicy`. Se surgirem regras compartilhadas entre controllers ou com o Worker, extrair um serviço nessa hora, não antes.
-- Regras do `CLAUDE.md` mantidas: `Role` definida no servidor, hash de senha nunca na resposta.
+- Regras de segurança mantidas: `Role` definida no servidor, hash de senha nunca na resposta.
