@@ -16,6 +16,6 @@ A solução nasceu dividida em `Domain`, `Application`, `Infrastructure`, `Contr
 
 ## Consequências
 - Menos projetos e referências para entender; o `dotnet ef` e o Dockerfile da Api ficam mais simples.
-- O compilador deixa de impedir que o `Domain` use EF Core ou ASP.NET. A regra passa a ser disciplina e está no `CLAUDE.md`.
+- O compilador deixa de impedir que o `Domain` use EF Core ou ASP.NET. A regra passa a ser disciplina e está registrada no `CONTEXT.md`.
 - Quando o Worker for implementado: `Domain/` e `Infrastructure/` viram projetos de novo (`OrderFlow.Domain`, `OrderFlow.Infrastructure`), nasce o `OrderFlow.Contracts` e o Worker referencia os dois. Para isso ser barato, `Infrastructure/` deve conter só persistência (nada de HTTP ou JWT) e `Domain/` não deve depender de `Features/`.
 - Os testes (`UnitTests` e `IntegrationTests`) referenciam a Api.

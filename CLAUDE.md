@@ -86,7 +86,7 @@ OrderFlow.Api/
 - O auth não tem camadas intermediárias (ADR 0003): a lógica está no `AuthController` com o `AppDbContext`, e os corpos (`RegisterRequest`, `LoginRequest` etc.) ficam em arquivos próprios em `Features/Auth/`. Não há testes do auth até existirem testes de integração. Em recursos novos, decida caso a caso se vale extrair um serviço.
 - A chave do JWT vem de `Jwt__Key` (`.env`). Em Development, se vazia, a API gera uma chave temporária (sessões caem ao reiniciar); fora dele, a API não sobe sem a chave.
 - A connection string montada a partir do `.env` usa `Host=localhost` fixo; para API em container será preciso configurar `ConnectionStrings:Default`.
-- Há Dockerfiles para a Api e o Web (contexto de build = raiz do repo; ver `docs/deploy.md`); o Worker foi removido por enquanto (ADR 0006), e os blocos `api`, `worker` e `web` do `docker-compose.yml` seguem comentados.
+- Há Dockerfiles para a Api e o Web (contexto de build = raiz do repo; ver `docs/deploy.md`); o Worker foi removido por enquanto (ADR 0006), e os blocos `api`, `worker` e `web` do `docker-compose.yml` seguem comentados. Produção usa o `docker-compose.prod.yml`, e **todo push na `main` publica na AWS** (ADR 0007).
 - `OrderFlow.Web` tem login, cadastro, perfil e layout próprios. Roda em modo interativo **sem pré-renderização** (o token fica no navegador); não use `[Authorize]` nas páginas, use `<RequireAuth>`.
 - `.vs/` existe no disco (Visual Studio) mas está no `.gitignore`; ignore-o em buscas.
 

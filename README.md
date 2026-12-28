@@ -6,12 +6,12 @@ Mini ERP de pedidos em **.NET 9**: **API REST** com autenticação JWT, **front-
 
 ## O que já funciona
 
-- **Autenticação**: cadastro, login e perfil com JWT e hash de senha ([guia de estudo](docs/guia-autenticacao.md)).
+- **Autenticação**: cadastro, login e perfil com JWT e hash de senha; troca de senha pela API ([como funciona](docs/guia-autenticacao.md)).
 - **Produtos**: listar (com busca e paginação), criar, editar e excluir; produto já vendido não pode ser excluído.
 - **Clientes**: listar (com busca por nome ou e-mail e paginação), criar, editar e excluir; e-mail único por dono.
 - **Front-end Blazor** com telas de login, cadastro, perfil, produtos e clientes.
 - **Banco**: PostgreSQL 15 via EF Core 9, nomes em snake_case, migrations aplicadas ao iniciar a API.
-- **Deploy**: Dockerfiles da API e do Web, `render.yaml` e instruções em [docs/deploy.md](docs/deploy.md).
+- **Deploy**: na AWS (EC2, RDS e HTTPS com Caddy), automático a cada merge na `main` ([docs/deploy.md](docs/deploy.md), [ADR 0007](docs/adr/0007-deploy-na-aws.md)).
 
 Ainda não existe: pedidos, mensageria e testes automatizados reais (hoje há só placeholders; a CI compila e roda o que existe).
 
@@ -65,7 +65,7 @@ dotnet run --project src/OrderFlow.Api --launch-profile http   # http://localhos
 dotnet run --project src/OrderFlow.Web --launch-profile http   # http://localhost:5021
 ```
 
-Ao iniciar, a API aplica as migrations. Abra `http://localhost:5021` e crie uma conta em *Cadastro*. A documentação OpenAPI da API fica disponível só em Development.
+Ao iniciar, a API aplica as migrations. Abra `http://localhost:5021` e crie uma conta em *Criar conta*. A documentação OpenAPI da API fica disponível só em Development.
 
 ## Build e testes
 
